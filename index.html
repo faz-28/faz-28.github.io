@@ -1,1008 +1,263 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mohamed Fazil — HMI Designer & Automation Engineer</title>
+<title>Mohamed Fazil — HMI Designer &amp; Automation Engineer</title>
 <meta name="description" content="Mohamed Fazil — HMI Designer and Automation Engineer. Honeywell EBI / Experion PKS graphics, BMS visualisation and real-time operator interfaces.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js')</script>
 <style>
-/* =====================================================================
-   TOKENS — colours follow BMS discipline coding:
-   air = violet, chilled water = cyan, heating = coral,
-   electrical = amber, healthy status = lime
-   ===================================================================== */
-:root{
-  --ink:#05060f;
-  --ink-2:#0a0d1f;
-  --panel:rgba(255,255,255,.035);
-  --panel-solid:#0c1024;
-  --line:rgba(255,255,255,.10);
-  --line-soft:rgba(255,255,255,.06);
-  --text:#eef0ff;
-  --text-dim:#8b90b5;
-  --air:#a78bfa;
-  --chw:#22d3ee;
-  --hot:#ff6b81;
-  --elec:#fbbf24;
-  --ok:#4ade80;
-  --accent:var(--chw);
-  --r:14px;
-  --ease:cubic-bezier(.22,.9,.24,1);
-}
-
-*{box-sizing:border-box;}
-html{scroll-behavior:smooth; -webkit-text-size-adjust:100%;}
-body{
-  margin:0;
-  background:var(--ink);
-  color:var(--text);
-  font-family:'Archivo',system-ui,sans-serif;
-  font-size:16px;
-  line-height:1.65;
-  overflow-x:hidden;
-}
-body.locked{overflow:hidden;}
-a{color:inherit;}
-::selection{background:var(--chw); color:#04121a;}
-:focus-visible{outline:2px solid var(--accent); outline-offset:3px; border-radius:4px;}
-.mono{font-family:'JetBrains Mono',ui-monospace,monospace;}
-
-/* =====================================================================
-   ANIMATED BACKGROUND
-   ===================================================================== */
-.bg{position:fixed; inset:0; z-index:-3; overflow:hidden; background:
-  radial-gradient(120% 90% at 50% -10%, #12173a 0%, #070a18 45%, #04050d 100%);}
-.blob{
-  position:absolute; border-radius:50%;
-  filter:blur(80px); opacity:.62;
-  will-change:transform;
-}
-.b1{width:52vw; height:52vw; left:-14vw; top:-12vw; background:radial-gradient(circle,#6d28d9,transparent 65%); animation:drift1 26s ease-in-out infinite;}
-.b2{width:46vw; height:46vw; right:-10vw; top:6vw; background:radial-gradient(circle,#0891b2,transparent 65%); animation:drift2 32s ease-in-out infinite;}
-.b3{width:44vw; height:44vw; left:18vw; bottom:-18vw; background:radial-gradient(circle,#be185d,transparent 65%); animation:drift3 29s ease-in-out infinite; opacity:.5;}
-.b4{width:30vw; height:30vw; right:16vw; bottom:4vw; background:radial-gradient(circle,#ca8a04,transparent 65%); animation:drift2 37s ease-in-out infinite reverse; opacity:.28;}
-@keyframes drift1{0%,100%{transform:translate3d(0,0,0) scale(1);}50%{transform:translate3d(12vw,8vh,0) scale(1.22);}}
-@keyframes drift2{0%,100%{transform:translate3d(0,0,0) scale(1.1);}50%{transform:translate3d(-14vw,12vh,0) scale(.85);}}
-@keyframes drift3{0%,100%{transform:translate3d(0,0,0) scale(.9);}50%{transform:translate3d(10vw,-10vh,0) scale(1.15);}}
-
-/* mimic-canvas grid that slowly scrolls, like a live plant schematic */
-.bg-grid{
-  position:fixed; inset:-2px; z-index:-2; pointer-events:none;
-  background-image:
-    linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
-  background-size:46px 46px;
-  mask-image:radial-gradient(90% 70% at 50% 30%, #000 30%, transparent 100%);
-  -webkit-mask-image:radial-gradient(90% 70% at 50% 30%, #000 30%, transparent 100%);
-  animation:gridpan 22s linear infinite;
-}
-@keyframes gridpan{to{background-position:46px 46px, 46px 46px;}}
-
-.grain{
-  position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.30;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.42'/%3E%3C/svg%3E");
-  animation:grain 6s steps(6) infinite;
-}
-@keyframes grain{
-  0%{transform:translate(0,0);}20%{transform:translate(-3%,2%);}40%{transform:translate(2%,-3%);}
-  60%{transform:translate(-2%,-2%);}80%{transform:translate(3%,1%);}100%{transform:translate(0,0);}
-}
-
-/* =====================================================================
-   BOOT SEQUENCE
-   ===================================================================== */
-#boot{
-  position:fixed; inset:0; z-index:200; background:#04050d;
-  display:flex; flex-direction:column; justify-content:flex-end;
-  padding:clamp(20px,5vw,64px);
-  transition:opacity .5s ease;
-}
-#boot .boot-inner{display:flex; align-items:flex-end; justify-content:space-between; gap:24px; flex-wrap:wrap;}
-#boot .boot-log{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text-dim); line-height:2;}
-#boot .boot-log span{display:block; opacity:0; transform:translateY(6px); animation:bootline .4s var(--ease) forwards;}
-#boot .boot-log span:nth-child(1){animation-delay:.05s;}
-#boot .boot-log span:nth-child(2){animation-delay:.45s;}
-#boot .boot-log span:nth-child(3){animation-delay:.85s;}
-#boot .boot-log span:nth-child(4){animation-delay:1.2s;}
-#boot .boot-log b{color:var(--ok); font-weight:500;}
-@keyframes bootline{to{opacity:1; transform:none;}}
-#boot .count{
-  font-family:'Archivo',sans-serif; font-variation-settings:'wdth' 118,'wght' 800;
-  font-size:clamp(64px,16vw,190px); line-height:.82; letter-spacing:-.04em;
-  background:linear-gradient(100deg,var(--chw),var(--air) 55%,var(--hot));
-  -webkit-background-clip:text; background-clip:text; color:transparent;
-}
-#boot .bar{margin-top:22px; height:2px; background:rgba(255,255,255,.1); position:relative; overflow:hidden;}
-#boot .bar i{position:absolute; inset:0 100% 0 0; background:linear-gradient(90deg,var(--chw),var(--air),var(--hot)); transition:right .2s linear;}
-body.booted #boot{opacity:0; pointer-events:none;}
-
-/* =====================================================================
-   CURSOR (desktop only) — an HMI crosshair reticle
-   ===================================================================== */
-.cur,.cur-dot{position:fixed; top:0; left:0; z-index:150; pointer-events:none; mix-blend-mode:screen; opacity:0; transition:opacity .3s;}
-body.cur-ready .cur,body.cur-ready .cur-dot{opacity:1;}
-.cur{width:38px; height:38px; margin:-19px 0 0 -19px; border:1px solid rgba(255,255,255,.55); border-radius:50%; transition:width .25s var(--ease),height .25s var(--ease),margin .25s var(--ease),border-color .25s var(--ease),background .25s var(--ease);}
-.cur::before,.cur::after{content:""; position:absolute; background:rgba(255,255,255,.5);}
-.cur::before{left:50%; top:-8px; width:1px; height:8px;}
-.cur::after{top:50%; left:-8px; height:1px; width:8px;}
-.cur-dot{width:4px; height:4px; margin:-2px 0 0 -2px; border-radius:50%; background:var(--chw);}
-body.cur-on .cur{width:64px; height:64px; margin:-32px 0 0 -32px; border-color:var(--chw); background:rgba(34,211,238,.10);}
-@media (hover:none),(pointer:coarse){.cur,.cur-dot{display:none;}}
-
-/* =====================================================================
-   HEADER
-   ===================================================================== */
-.progress{position:fixed; top:0; left:0; height:2px; width:100%; z-index:120; background:transparent;}
-.progress i{display:block; height:100%; width:0; background:linear-gradient(90deg,var(--chw),var(--air),var(--hot),var(--elec));}
-header{
-  position:fixed; top:0; left:0; right:0; z-index:110;
-  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
-  background:linear-gradient(180deg,rgba(5,6,15,.82),rgba(5,6,15,.35));
-  border-bottom:1px solid var(--line-soft);
-}
-.nav-wrap{max-width:1180px; margin:0 auto; padding:14px clamp(18px,4vw,36px); display:flex; align-items:center; gap:18px; justify-content:space-between;}
-.brand{display:flex; align-items:center; gap:10px; font-family:'JetBrains Mono',monospace; font-size:12.5px; letter-spacing:.02em; color:var(--text-dim); text-decoration:none;}
-.brand b{color:var(--text); font-weight:500;}
-.led{width:8px; height:8px; border-radius:50%; background:var(--ok); box-shadow:0 0 0 0 rgba(74,222,128,.55); animation:led 2.4s infinite;}
-@keyframes led{0%{box-shadow:0 0 0 0 rgba(74,222,128,.5);}70%{box-shadow:0 0 0 9px rgba(74,222,128,0);}100%{box-shadow:0 0 0 0 rgba(74,222,128,0);}}
-nav{display:flex; gap:2px;}
-nav a{
-  position:relative; font-family:'JetBrains Mono',monospace; font-size:12px;
-  color:var(--text-dim); text-decoration:none; padding:8px 12px; border-radius:99px;
-  transition:color .25s var(--ease), background .25s var(--ease);
-}
-nav a::after{content:""; position:absolute; left:12px; right:12px; bottom:4px; height:1px; background:currentColor; transform:scaleX(0); transform-origin:left; transition:transform .35s var(--ease);}
-nav a:hover{color:var(--text);}
-nav a:hover::after{transform:scaleX(1);}
-nav a.active{color:var(--chw); background:rgba(34,211,238,.10);}
-nav a.active::after{transform:scaleX(1);}
-.clock{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text-dim); white-space:nowrap;}
-.burger{display:none; width:42px; height:38px; border:1px solid var(--line); background:transparent; border-radius:10px; cursor:pointer; padding:0;}
-.burger i{display:block; width:16px; height:1.5px; background:var(--text); margin:3px auto; transition:transform .3s var(--ease),opacity .3s var(--ease);}
-body.menu-open .burger i:nth-child(1){transform:translateY(4.5px) rotate(45deg);}
-body.menu-open .burger i:nth-child(2){opacity:0;}
-body.menu-open .burger i:nth-child(3){transform:translateY(-4.5px) rotate(-45deg);}
-
-/* =====================================================================
-   LAYOUT
-   ===================================================================== */
-main{max-width:1180px; margin:0 auto; padding:0 clamp(18px,4vw,36px);}
-.sec{padding:clamp(58px,8vw,104px) 0; position:relative;}
-#about{--accent:var(--chw);}
-#experience{--accent:var(--air);}
-#skills{--accent:var(--elec);}
-#projects{--accent:var(--ok);}
-#certificates{--accent:var(--hot);}
-#contact{--accent:var(--chw);}
-
-.sec-head{display:flex; align-items:baseline; gap:18px; margin-bottom:clamp(30px,5vw,54px); flex-wrap:wrap;}
-.sec-head h2{
-  margin:0; font-variation-settings:'wdth' 112,'wght' 800;
-  font-size:clamp(32px,6.5vw,68px); line-height:.95; letter-spacing:-.035em;
-}
-.sec-head .idx{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--accent);}
-.sec-head .rule{flex:1; min-width:60px; height:1px; background:linear-gradient(90deg,var(--accent),transparent); transform:scaleX(0); transform-origin:left; transition:transform 1s var(--ease) .15s;}
-.sec.in .sec-head .rule{transform:scaleX(1);}
-
-/* scroll reveal */
-[data-reveal]{opacity:0; transform:translateY(26px); filter:blur(6px);
-  transition:opacity .8s var(--ease), transform .8s var(--ease), filter .8s var(--ease);
-  transition-delay:var(--d,0ms);}
-.in [data-reveal], [data-reveal].in{opacity:1; transform:none; filter:none;}
-
-/* =====================================================================
-   HERO
-   ===================================================================== */
-.hero{padding:clamp(120px,17vw,190px) 0 clamp(40px,6vw,70px); position:relative;}
-.hero-grid{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.05fr); gap:clamp(28px,5vw,56px); align-items:center;}
-.eyebrow{display:inline-flex; align-items:center; gap:9px; font-family:'JetBrains Mono',monospace; font-size:11.5px; color:var(--text-dim); border:1px solid var(--line); background:rgba(255,255,255,.03); padding:6px 13px; border-radius:99px; margin-bottom:22px;}
-.eyebrow .led{width:6px; height:6px;}
-
-h1{
-  margin:0 0 clamp(10px,2vw,22px);
-  overflow:hidden;
-  padding:.06em 0 .09em;
-  font-variation-settings:'wdth' 112,'wght' 800;
-  font-size:clamp(44px,9.4vw,138px);
-  line-height:.88; letter-spacing:-.04em;
-}
-h1 .w{display:inline-block; white-space:nowrap;}
-h1 .ch{display:inline-block; transform:translateY(105%) rotate(6deg); opacity:0;}
-body.booted h1 .ch{animation:chIn .9s var(--ease) forwards; animation-delay:calc(var(--i) * 38ms + 120ms);}
-@keyframes chIn{to{transform:none; opacity:1;}}
-h1 .grad{color:var(--chw);}
-
-.role{font-family:'JetBrains Mono',monospace; font-size:clamp(12.5px,1.7vw,15.5px); letter-spacing:.06em; color:var(--text); margin:14px 0 18px; min-height:1.6em;}
-.role .caret{display:inline-block; width:9px; height:1.1em; background:var(--chw); vertical-align:-2px; margin-left:3px; animation:blink 1s steps(1) infinite;}
-@keyframes blink{50%{opacity:0;}}
-.tagline{max-width:52ch; color:var(--text-dim); font-size:clamp(15px,1.8vw,17px); margin:0 0 30px;}
-
-.cta-row{display:flex; gap:12px; flex-wrap:wrap;}
-.btn{
-  position:relative; overflow:hidden; display:inline-flex; align-items:center; gap:10px;
-  font-family:'JetBrains Mono',monospace; font-size:13px; text-decoration:none;
-  padding:13px 22px; border-radius:99px; border:1px solid var(--line);
-  color:var(--text); background:rgba(255,255,255,.04);
-  transition:border-color .3s var(--ease), color .3s var(--ease), transform .25s var(--ease);
-  will-change:transform;
-}
-.btn span{position:relative; z-index:1;}
-.btn::before{content:""; position:absolute; inset:0; background:linear-gradient(95deg,var(--chw),var(--air)); transform:translateY(101%); transition:transform .45s var(--ease);}
-.btn:hover::before,.btn:focus-visible::before{transform:none;}
-.btn:hover,.btn:focus-visible{color:#04101a; border-color:transparent;}
-.btn.solid{background:linear-gradient(95deg,var(--chw),var(--air)); color:#04101a; border-color:transparent; font-weight:700;}
-.btn.solid::before{background:linear-gradient(95deg,var(--air),var(--hot));}
-
-/* live readouts */
-.readouts{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:34px 0 0; max-width:640px;}
-.ro{
-  border:1px solid var(--line); border-radius:12px; padding:12px 14px;
-  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.015));
-  position:relative; overflow:hidden;
-}
-.ro::after{content:""; position:absolute; left:0; top:0; bottom:0; width:2px; background:var(--c,var(--chw)); opacity:.8;}
-.ro .k{display:block; font-family:'JetBrains Mono',monospace; font-size:9.5px; letter-spacing:.12em; color:var(--text-dim); text-transform:uppercase;}
-.ro .v{font-family:'JetBrains Mono',monospace; font-size:clamp(15px,2.2vw,19px); font-weight:700; color:var(--c,var(--chw)); transition:opacity .15s;}
-.ro .v.flick{opacity:.35;}
-
-/* mimic panel */
-.mimic{
-  border:1px solid var(--line); border-radius:var(--r); padding:14px 16px 10px;
-  background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.012));
-  box-shadow:0 30px 70px -40px rgba(0,0,0,.9);
-  position:relative; overflow:hidden;
-}
-.mimic::before{content:""; position:absolute; inset:0; background:linear-gradient(120deg,transparent 40%,rgba(255,255,255,.07) 50%,transparent 60%); transform:translateX(-120%); animation:sheen 7s ease-in-out infinite 2s;}
-@keyframes sheen{0%,70%{transform:translateX(-120%);}100%{transform:translateX(120%);}}
-.mimic-bar{display:flex; justify-content:space-between; align-items:center; font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:.1em; color:var(--text-dim); text-transform:uppercase; margin-bottom:8px;}
-.mimic-bar b{color:var(--ok); font-weight:500; display:inline-flex; align-items:center; gap:6px;}
-.mimic svg{width:100%; height:auto; display:block;}
-
-.duct{fill:none; stroke:rgba(255,255,255,.22); stroke-width:1.5;}
-.flow{fill:none; stroke-width:2.5; stroke-linecap:round; stroke-dasharray:5 13; animation:flow 1.4s linear infinite;}
-@keyframes flow{to{stroke-dashoffset:-36;}}
-.fan{transform-box:fill-box; transform-origin:center; animation:spin 1.5s linear infinite;}
-@keyframes spin{to{transform:rotate(360deg);}}
-.damper{transform-box:fill-box; transform-origin:center; animation:damp 4.5s ease-in-out infinite;}
-@keyframes damp{0%,100%{transform:rotate(-38deg);}50%{transform:rotate(22deg);}}
-.coil{fill:none; stroke:var(--chw); stroke-width:2; stroke-linecap:round; animation:coilglow 3s ease-in-out infinite;}
-@keyframes coilglow{0%,100%{opacity:.55;}50%{opacity:1;}}
-.node{fill:#0a0d1f; stroke:var(--elec); stroke-width:1.4;}
-.ping{fill:none; stroke:var(--elec); animation:ping 2.6s ease-out infinite;}
-@keyframes ping{0%{r:5; opacity:.9;}100%{r:17; opacity:0;}}
-.lbl{font-family:'JetBrains Mono',monospace; font-size:8.5px; fill:var(--text-dim); letter-spacing:.06em;}
-.trend{fill:none; stroke:var(--ok); stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round;}
-.trend-fill{fill:url(#tg); stroke:none; opacity:.35;}
-
-/* marquee */
-.ticker{
-  margin:clamp(40px,7vw,80px) 0 0; border-block:1px solid var(--line-soft);
-  padding:15px 0; overflow:hidden; display:flex; gap:0; user-select:none;
-  mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
-  -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
-}
-.tk-track{display:flex; gap:38px; padding-right:38px; flex:0 0 auto; animation:marquee 34s linear infinite; align-items:center;}
-.ticker:hover .tk-track{animation-play-state:paused;}
-@keyframes marquee{to{transform:translateX(-100%);}}
-.tk-track em{font-style:normal; font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:.06em; color:var(--text-dim); white-space:nowrap; display:inline-flex; align-items:center; gap:38px;}
-.tk-track em::after{content:""; width:6px; height:6px; border-radius:50%; background:var(--dot,var(--chw));}
-
-/* =====================================================================
-   ABOUT
-   ===================================================================== */
-.about{display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:clamp(22px,4vw,44px); align-items:start;}
-.about p{margin:0; font-size:clamp(16px,2vw,19px); line-height:1.75; color:#d6d9f2; max-width:70ch;}
-.about p strong{font-weight:700; color:#fff;}
-.stat-stack{display:grid; gap:10px;}
-.stat{
-  border:1px solid var(--line); border-radius:12px; padding:16px 18px;
-  background:linear-gradient(120deg,rgba(255,255,255,.05),rgba(255,255,255,.012));
-  display:flex; align-items:baseline; justify-content:space-between; gap:14px;
-  transition:transform .35s var(--ease), border-color .35s var(--ease);
-}
-.stat:hover{transform:translateX(6px); border-color:var(--accent);}
-.stat .n{font-family:'JetBrains Mono',monospace; font-size:22px; font-weight:700; color:var(--accent);}
-.stat .t{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text-dim); letter-spacing:.06em; text-align:right;}
-
-/* =====================================================================
-   EXPERIENCE — timeline
-   ===================================================================== */
-.rail{position:relative; padding-left:clamp(26px,4vw,46px);}
-.rail::before{content:""; position:absolute; left:6px; top:6px; bottom:6px; width:1px; background:var(--line);}
-.rail::after{content:""; position:absolute; left:6px; top:6px; width:1px; height:var(--fill,0%); background:linear-gradient(180deg,var(--air),var(--chw)); transition:height .25s linear;}
-.job{position:relative; padding:0 0 clamp(30px,5vw,48px);}
-.job:last-child{padding-bottom:0;}
-.job::before{
-  content:""; position:absolute; left:calc(-1 * clamp(26px,4vw,46px) + 2px); top:9px;
-  width:9px; height:9px; border-radius:50%; background:var(--ink); border:1.5px solid var(--air);
-}
-.job.live::before{background:var(--ok); border-color:var(--ok); box-shadow:0 0 0 0 rgba(74,222,128,.5); animation:led 2.4s infinite;}
-.job-top{display:flex; flex-wrap:wrap; align-items:baseline; gap:8px 16px; justify-content:space-between;}
-.job h3{margin:0; font-size:clamp(20px,2.8vw,28px); font-variation-settings:'wdth' 105,'wght' 700; letter-spacing:-.02em;}
-.job .org{font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--air); margin-top:4px;}
-.job .when{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--text-dim); white-space:nowrap;}
-.job p{margin:12px 0 0; color:#c7cbe8; max-width:74ch; font-size:15.5px;}
-
-/* =====================================================================
-   SKILLS
-   ===================================================================== */
-.chips{display:flex; flex-wrap:wrap; gap:9px;}
-.chip{
-  font-family:'JetBrains Mono',monospace; font-size:12.5px;
-  padding:9px 15px; border-radius:99px; cursor:default;
-  border:1px solid var(--line); color:#cfd3f0;
-  background:rgba(255,255,255,.03);
-  transition:transform .3s var(--ease), color .3s var(--ease), border-color .3s var(--ease), background .3s var(--ease), box-shadow .3s var(--ease);
-}
-.chip:hover{
-  transform:translateY(-4px) scale(1.04);
-  color:#04101a; border-color:transparent;
-  background:var(--c,var(--chw));
-  box-shadow:0 14px 30px -14px var(--c,var(--chw));
-}
-.legend{display:flex; flex-wrap:wrap; gap:16px; margin-bottom:22px; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--text-dim);}
-.legend span{display:inline-flex; align-items:center;}
-.legend i{display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:7px; background:var(--c);}
-
-/* =====================================================================
-   PROJECTS — tilt + spotlight
-   ===================================================================== */
-.pgrid{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
-.card{
-  position:relative; overflow:hidden; border-radius:18px; padding:26px;
-  border:1px solid var(--line);
-  background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.012));
-  transform-style:preserve-3d; will-change:transform;
-  transition:border-color .35s var(--ease), box-shadow .35s var(--ease);
-}
-.card::before{
-  content:""; position:absolute; inset:0; opacity:0; transition:opacity .35s;
-  background:radial-gradient(320px circle at var(--mx,50%) var(--my,50%), rgba(74,222,128,.16), transparent 70%);
-}
-.card:hover{border-color:rgba(74,222,128,.45); box-shadow:0 40px 80px -50px rgba(74,222,128,.55);}
-.card:hover::before{opacity:1;}
-.card > *{position:relative; transform:translateZ(28px);}
-.card .num{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--ok); letter-spacing:.1em;}
-.card h3{margin:14px 0 10px; font-size:clamp(18px,2.4vw,23px); font-variation-settings:'wdth' 104,'wght' 700; letter-spacing:-.02em; line-height:1.2;}
-.card p{margin:0; color:#c2c7e6; font-size:15px;}
-.card .ico{width:38px; height:38px; display:block;}
-
-/* =====================================================================
-   CERTIFICATES
-   ===================================================================== */
-.cert{
-  display:flex; align-items:center; justify-content:space-between; gap:16px;
-  padding:20px 4px; border-bottom:1px solid var(--line-soft);
-  text-decoration:none; position:relative;
-  transition:padding-left .4s var(--ease);
-}
-.cert::after{content:""; position:absolute; left:0; bottom:-1px; height:1px; width:100%; background:var(--hot); transform:scaleX(0); transform-origin:left; transition:transform .5s var(--ease);}
-.cert:hover{padding-left:16px;}
-.cert:hover::after{transform:scaleX(1);}
-.cert .cn{display:block; font-size:clamp(15px,2vw,18px); font-weight:600; line-height:1.35; transition:color .3s;}
-.cert:hover .cn{color:var(--hot);}
-.cert .ci{display:block; font-family:'JetBrains Mono',monospace; font-size:11.5px; color:var(--text-dim); margin-top:4px; letter-spacing:.06em;}
-.cert .go{
-  flex:0 0 auto; width:38px; height:38px; border-radius:50%; border:1px solid var(--line);
-  display:grid; place-items:center; color:var(--text-dim);
-  transition:background .3s var(--ease), color .3s var(--ease), transform .3s var(--ease), border-color .3s;
-}
-.cert:hover .go{background:var(--hot); color:#170409; transform:rotate(-45deg); border-color:transparent;}
-
-/* =====================================================================
-   CONTACT
-   ===================================================================== */
-#contact{text-align:center; padding-bottom:clamp(50px,7vw,90px);}
-#contact h2{
-  margin:0 auto 18px; max-width:16ch;
-  font-variation-settings:'wdth' 116,'wght' 800;
-  font-size:clamp(38px,9vw,104px); line-height:.9; letter-spacing:-.04em;
-  background:linear-gradient(100deg,var(--chw),var(--air) 50%,var(--hot));
-  -webkit-background-clip:text; background-clip:text; color:transparent;
-  background-size:200% auto; animation:gshift 9s linear infinite;
-}
-@keyframes gshift{to{background-position:200% center;}}
-#contact p{color:var(--text-dim); margin:0 auto 32px; max-width:46ch;}
-#contact .cta-row{justify-content:center;}
-.foot{
-  margin-top:clamp(44px,8vw,86px); padding-top:20px; border-top:1px solid var(--line-soft);
-  display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;
-  font-family:'JetBrains Mono',monospace; font-size:11px; color:#5b5f82; letter-spacing:.08em;
-}
-
-/* =====================================================================
-   RESPONSIVE
-   ===================================================================== */
-@media (max-width:900px){
-  .hero-grid{grid-template-columns:1fr;}
-  .about{grid-template-columns:1fr;}
-  .pgrid{grid-template-columns:1fr;}
-  .clock{display:none;}
-}
-@media (max-width:760px){
-  .burger{display:block;}
-  nav{
-    position:fixed; inset:64px 12px auto 12px; flex-direction:column; gap:4px;
-    background:#080b1c; border:1px solid var(--line); border-radius:16px; box-shadow:0 26px 60px -28px rgba(0,0,0,.95);
-    padding:12px;
-    opacity:0; transform:translateY(-12px) scale(.98); pointer-events:none;
-    transition:opacity .3s var(--ease), transform .3s var(--ease);
-  }
-  body.menu-open nav{opacity:1; transform:none; pointer-events:auto;}
-  nav a{font-size:14px; padding:11px 14px;}
-  .readouts{grid-template-columns:repeat(2,minmax(0,1fr));}
-  .job-top{flex-direction:column; align-items:flex-start;}
-}
-
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important;}
-  html{scroll-behavior:auto;}
-  h1 .ch{transform:none; opacity:1;}
-  [data-reveal]{opacity:1; transform:none; filter:none;}
-  .cur,.cur-dot{display:none;}
-}
+:root{--bg:#0b0c0f;--sf:#14161b;--fg:#ecebe7;--mut:#8d919b;--ln:rgba(255,255,255,.14);--d:'Bricolage Grotesque','Arial Black',sans-serif;--b:'Instrument Sans','Segoe UI',Arial,sans-serif;--e:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:90px;background:var(--bg)}
+body{background:var(--bg);color:var(--fg);font:400 1.05rem/1.7 var(--b);overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--fg);outline-offset:4px}
+#bg{position:fixed;inset:0;z-index:-1;width:100%;height:100%}
+.grain{position:fixed;inset:-50%;width:200%;height:200%;z-index:55;pointer-events:none;opacity:.08;background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:gr .9s steps(5) infinite}
+@keyframes gr{20%{transform:translate(-4%,3%)}40%{transform:translate(3%,-4%)}60%{transform:translate(-3%,-2%)}80%{transform:translate(4%,4%)}}
+.cur{position:fixed;z-index:60;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;mix-blend-mode:difference;pointer-events:none;transition:width .3s,height .3s,margin .3s}
+.cur.big{width:70px;height:70px;margin:-35px 0 0 -35px}
+.bar{position:fixed;top:0;left:0;height:2px;width:100%;background:var(--fg);transform:scaleX(0);transform-origin:0 50%;z-index:70}
+#pre{position:fixed;inset:0;z-index:100}
+#pre.done{pointer-events:none}
+#pre .p{position:absolute;left:0;right:0;height:50.5%;background:#08090b;transition:transform 1.1s cubic-bezier(.77,0,.18,1)}
+#pre .t{top:0}#pre .u{bottom:0}
+#pre.done .t{transform:translateY(-100%)}#pre.done .u{transform:translateY(100%)}
+#pre .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .4s,transform .6s}
+#pre.done .c{opacity:0;transform:scale(1.1)}
+#pre b{font:800 clamp(5rem,20vw,13rem)/1 var(--d);letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+#pre span{color:var(--mut);font-size:.95rem;min-height:1.7em}
+nav{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:40;width:min(1100px,calc(100% - 24px));display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 12px 9px 24px;background:rgba(20,22,27,.65);backdrop-filter:blur(16px);border:1px solid var(--ln);border-radius:99px}
+.brand{font:800 1.05rem var(--d);white-space:nowrap}.brand span{color:var(--mut);font-weight:600}
+.links{display:flex;gap:clamp(10px,2vw,26px);font-size:.92rem;color:var(--mut);overflow-x:auto;scrollbar-width:none}
+.links a{white-space:nowrap;position:relative;transition:color .2s}
+.links a::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:1px;background:var(--fg);transform:scaleX(0);transform-origin:right;transition:transform .4s var(--e)}
+.links a:hover{color:var(--fg)}.links a:hover::after{transform:scaleX(1);transform-origin:left}
+.clock{padding:5px 14px;border-radius:99px;border:1px solid var(--ln);font-size:.85rem;font-variant-numeric:tabular-nums}
+main,footer{max-width:1180px;margin:0 auto;padding:0 clamp(18px,4vw,48px)}
+section{padding:clamp(80px,11vw,140px) 0}
+section+section{border-top:1px solid var(--ln)}
+.hero{min-height:100svh;display:flex;align-items:center;padding-top:110px;border:0!important}
+.hi{width:100%;will-change:transform}
+.pill{display:inline-flex;align-items:center;gap:10px;padding:8px 18px;border:1px solid var(--ln);border-radius:99px;font-size:.85rem;color:var(--mut)}
+.pill i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--fg);animation:ping 1.8s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(236,235,231,.6)}100%{box-shadow:0 0 0 12px rgba(236,235,231,0)}}
+.role{margin:28px 0 0;color:var(--mut);font-weight:500}
+h1{font:800 clamp(4rem,16.5vw,14rem)/.86 var(--d);letter-spacing:-.055em;margin:8px 0 38px}
+.nm{display:block;padding:.02em .06em .1em;overflow:hidden}
+.nm i{display:inline-block;font-style:normal;transition:translate .25s,color .25s}
+.js .nm i{opacity:0;transform:translateY(105%) rotate(7deg)}
+.ready .nm i{animation:up 1s var(--e) forwards;animation-delay:calc(var(--i)*60ms + .15s)}
+@keyframes up{to{opacity:1;transform:none}}
+.nm:nth-of-type(2) i{color:transparent;-webkit-text-stroke:1.5px var(--fg)}
+.nm i:hover{translate:0 -6%;color:var(--fg)}
+.hb{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:28px 40px}
+.lead{max-width:30em;font-size:1.15rem;color:#b9bcc6}
+.btns{display:flex;flex-wrap:wrap;gap:14px}
+.btn{display:inline-block;padding:15px 30px;border-radius:99px;font-weight:600;border:1px solid var(--ln);background:transparent;position:relative;overflow:hidden;isolation:isolate;transition:translate .3s,color .35s,border-color .35s}
+.btn::before{content:"";position:absolute;inset:0;background:var(--fg);transform:translateY(101%);border-radius:50% 50% 0 0/100% 100% 0 0;transition:transform .5s var(--e),border-radius .5s;z-index:-1}
+.btn:hover{color:var(--bg);border-color:var(--fg)}.btn:hover::before{transform:none;border-radius:0}
+.btn.pri{background:var(--fg);color:var(--bg)}.btn.pri::before{background:var(--bg)}.btn.pri:hover{color:var(--fg)}
+.js .hr{opacity:0;translate:0 26px}
+.ready .hr{opacity:1;translate:0 0;transition:opacity .9s calc(var(--k)*.12s + .9s),translate .9s var(--e) calc(var(--k)*.12s + .9s)}
+.band{overflow:hidden;padding:16px 0;position:relative}
+.band.b1{background:var(--fg);color:var(--bg);transform:rotate(1.4deg) skewX(var(--sk,0deg));margin:0 -3vw;z-index:1}
+.band.b2{border-block:1px solid var(--ln);background:var(--bg);transform:rotate(-1.4deg) skewX(var(--sk,0deg));margin:-18px -3vw 0;z-index:2}
+.mt{display:flex;width:max-content;animation:mq 32s linear infinite}
+.b2 .mt{animation-direction:reverse;animation-duration:40s}
+.mt span{font:800 clamp(1.5rem,3.4vw,2.6rem) var(--d);letter-spacing:-.02em;padding:0 26px;white-space:nowrap}
+.b2 .mt span{color:transparent;-webkit-text-stroke:1px var(--fg)}
+.mt span::after{content:"✦";margin-left:52px;font-size:.6em;display:inline-block;animation:spin 6s linear infinite}
+@keyframes mq{to{transform:translateX(-50%)}}
+@keyframes spin{to{rotate:360deg}}
+h2{font:800 clamp(2.6rem,7.4vw,5.8rem)/1 var(--d);letter-spacing:-.045em;margin-bottom:50px}
+.w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .04em .14em;margin-bottom:-.14em}
+.w>span{display:inline-block;translate:0 115%;transition:translate 1s var(--e);transition-delay:calc(var(--w)*80ms)}
+h2.in .w>span{translate:0 0}
+.sum{max-width:52em;font-size:clamp(1.2rem,2.2vw,1.65rem);line-height:1.5}
+.sw{opacity:.2;transition:opacity .35s}.sw.on{opacity:1}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:56px}
+.card{position:relative;padding:30px;background:radial-gradient(420px circle at calc(var(--mx,50%)) calc(var(--my,0%)),rgba(255,255,255,.08),transparent 60%),var(--sf);border:1px solid var(--ln);border-radius:22px;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s,border-color .3s}
+.card:hover{border-color:rgba(255,255,255,.4)}
+.stat b{display:block;font:800 clamp(2.8rem,6vw,4.4rem)/1 var(--d);letter-spacing:-.05em}
+.stat small{display:block;margin-top:8px;color:var(--mut)}
+.stack .card{position:sticky;top:calc(96px + var(--n)*26px);margin-bottom:34px;min-height:250px;background:var(--c)}
+.card h3{font:800 clamp(1.5rem,3vw,2.3rem)/1.1 var(--d);letter-spacing:-.035em}
+.meta{display:flex;flex-wrap:wrap;gap:8px 10px;margin:14px 0 16px;font-size:.88rem;color:var(--mut)}
+.meta span{padding:3px 14px;border-radius:99px;border:1px solid var(--ln)}
+.meta span:last-child{color:var(--fg)}
+.card p{max-width:46em;color:#c3c6d0}
+.chips{display:flex;flex-wrap:wrap;gap:14px}
+.chip{padding:10px 22px;border-radius:99px;border:1px solid var(--ln);background:rgba(255,255,255,.03);animation:bob 4.5s ease-in-out infinite alternate;animation-delay:calc(var(--j)*-.37s);transition:transform .25s,background .25s,color .25s,border-color .25s}
+@keyframes bob{to{translate:0 -7px}}
+.chip:hover{background:var(--fg);color:var(--bg);border-color:var(--fg);transform:scale(1.08) rotate(-2.5deg)}
+.pj{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:22px}
+.pj .card{padding:40px;min-height:360px;overflow:hidden;isolation:isolate;transition:transform .25s,color .5s}
+.pj .card::before{content:"";position:absolute;inset:0;background:var(--fg);clip-path:circle(0 at var(--mx,50%) var(--my,50%));transition:clip-path .7s var(--e);z-index:-1}
+.pj .card:hover{color:var(--bg)}.pj .card:hover::before{clip-path:circle(150% at var(--mx,50%) var(--my,50%))}
+.pj .card:hover p{color:#2b2d33}.pj .card:hover small{border-color:var(--bg)}
+.pj small{display:inline-block;margin-bottom:90px;padding:4px 14px;border-radius:99px;border:1px solid var(--ln);font-weight:600;font-size:.82rem;transition:border-color .4s}
+.pj h3{margin-bottom:14px}
+.certs a{display:grid;grid-template-columns:1fr auto;gap:2px 20px;align-items:center;padding:26px 14px;position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(var(--ln),var(--ln)) top left/0 1px no-repeat;transition:color .35s,padding .35s,background-size 1.1s var(--e)}
+.certs.in a{background-size:100% 1px}
+.certs a:last-child{box-shadow:0 1px 0 var(--ln)}
+.certs a::before{content:"";position:absolute;inset:0;background:var(--fg);transform:translateY(101%);transition:transform .45s var(--e);z-index:-1}
+.certs a:hover{color:var(--bg);padding-left:32px}.certs a:hover::before{transform:none}
+.certs b{font:800 clamp(1.15rem,2.4vw,1.75rem)/1.2 var(--d);letter-spacing:-.025em}.certs span{color:var(--mut);transition:color .3s}.certs a:hover span{color:#3a3d45}
+.certs i{grid-row:1/3;grid-column:2;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;border:1px solid currentColor;font-style:normal;font-size:1.3rem;transition:transform .4s var(--e)}
+.certs a:hover i{transform:rotate(45deg)}
+.ct{text-align:center}
+.ct h2{font-size:clamp(2.8rem,9vw,7.4rem);max-width:11em;margin-inline:auto}
+.ct p{font-size:1.2rem;color:var(--mut);margin-bottom:38px}
+.mail{display:inline-block;padding:18px 44px;border:1px solid var(--fg);border-radius:99px;font:800 clamp(1.1rem,3.2vw,2.3rem) var(--d);letter-spacing:-.02em;word-break:break-all;position:relative;overflow:hidden;isolation:isolate;transition:translate .3s,color .4s}
+.mail::before{content:"";position:absolute;inset:0;background:var(--fg);transform:translateY(101%);border-radius:50% 50% 0 0/100% 100% 0 0;transition:transform .55s var(--e),border-radius .55s;z-index:-1}
+.mail:hover{color:var(--bg)}.mail:hover::before{transform:none;border-radius:0}
+.ln{display:inline-block;margin-top:28px;font-weight:600;background:linear-gradient(currentColor,currentColor) left bottom/100% 1px no-repeat;transition:background-size .4s var(--e)}
+.ln:hover{background-size:0 1px;background-position:right bottom}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 30px;padding-block:32px;border-top:1px solid var(--ln);color:var(--mut);font-size:.92rem}
+.js .rv{opacity:0;translate:0 44px;transition:opacity .9s,translate .9s var(--e)}
+.js .rv.in{opacity:1;translate:0 0}
+@media(max-width:640px){.clock{display:none}nav{padding-left:18px}.stack .card{position:relative;top:0}}
+@media(pointer:coarse){.cur{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.js .nm i{opacity:1;transform:none}.js .hr,.js .rv{opacity:1;translate:0 0}.w>span{translate:0 0}.sw{opacity:1}html{scroll-behavior:auto}.grain{display:none}}
 </style>
 </head>
-<body>
-
-<div class="bg" aria-hidden="true">
-  <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span><span class="blob b4"></span>
-</div>
-<div class="bg-grid" aria-hidden="true"></div>
+<body id="top">
+<canvas id="bg" aria-hidden="true"></canvas>
 <div class="grain" aria-hidden="true"></div>
-
-<div id="boot" aria-hidden="true">
-  <div class="boot-inner">
-    <div class="boot-log">
-      <span>Linking display server…</span>
-      <span>Binding 1,284 points…</span>
-      <span>Alarm subsystem <b>OK</b></span>
-      <span>Station ready</span>
-    </div>
-    <div class="count" id="bootCount">0</div>
-  </div>
-  <div class="bar"><i id="bootBar"></i></div>
-</div>
-
 <div class="cur" id="cur" aria-hidden="true"></div>
-<div class="cur-dot" id="curDot" aria-hidden="true"></div>
-<div class="progress" aria-hidden="true"><i id="prog"></i></div>
+<div class="bar" id="bar"></div>
 
-<header>
-  <div class="nav-wrap">
-    <a class="brand" href="#top"><span class="led"></span><b>Mohamed Fazil</b> / HMI</a>
-    <nav id="nav">
-      <a href="#about">About</a>
-      <a href="#experience">Experience</a>
-      <a href="#skills">Skills</a>
-      <a href="#projects">Projects</a>
-      <a href="#certificates">Certificates</a>
-      <a href="#contact">Contact</a>
-    </nav>
-    <div class="clock mono" id="clock">--:--:--</div>
-    <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false"><i></i><i></i><i></i></button>
-  </div>
-</header>
+<nav>
+<a class="brand" href="#top">Mohamed Fazil <span>/ HMI</span></a>
+<div class="links"><a href="#about">About</a><a href="#experience">Experience</a><a href="#skills">Skills</a><a href="#projects">Projects</a><a href="#certificates">Certificates</a><a href="#contact">Contact</a></div>
+<span class="clock" id="clk1">--:--:--</span>
+</nav>
 
-<main id="top">
-
-  <section class="hero">
-    <div class="eyebrow"><span class="led"></span>Instrumentation Engineer, Chennai</div>
-    <h1 data-split aria-label="Mohamed Fazil">Mohamed <span class="grad">Fazil</span></h1>
-
-    <div class="hero-grid">
-      <div>
-        <p class="role mono" id="role"><span class="caret"></span></p>
-        <p class="tagline">Integrated live interfaces, real-time data to enable monitoring and control of airports, hospitals, and commercial buildings through EBI Station.</p>
-        <div class="cta-row">
-          <a class="btn solid" href="#projects" data-mag><span>See the work</span></a>
-          <a class="btn" href="mailto:mohamedfazil981@gmail.com" data-mag><span>Start a conversation</span></a>
-        </div>
-
-        <div class="readouts" id="readouts">
-          <div class="ro" style="--c:var(--chw)"><span class="k">Supply air</span><span class="v" data-live="21.8" data-drift="0.6" data-unit=" °C"></span></div>
-          <div class="ro" style="--c:var(--air)"><span class="k">CHW valve</span><span class="v" data-live="64" data-drift="8" data-unit=" %" data-int="1"></span></div>
-          <div class="ro" style="--c:var(--elec)"><span class="k">Static press</span><span class="v" data-live="248" data-drift="14" data-unit=" Pa" data-int="1"></span></div>
-          <div class="ro" style="--c:var(--ok)"><span class="k">AHU-01 fan</span><span class="v" data-live="1450" data-drift="30" data-unit=" rpm" data-int="1"></span></div>
-          <div class="ro" style="--c:var(--hot)"><span class="k">Zone humidity</span><span class="v" data-live="51" data-drift="3" data-unit=" %RH" data-int="1"></span></div>
-          <div class="ro" style="--c:var(--chw)"><span class="k">Platform</span><span class="v">EBI</span></div>
-        </div>
-      </div>
-
-      <div class="mimic">
-        <div class="mimic-bar"><span>AHU-01 · Air handling mimic</span><b><span class="led"></span>Live</b></div>
-        <svg viewBox="0 0 520 320" role="img" aria-label="Animated air handling unit schematic with damper, filter, cooling coil, fan and a live trend graph">
-          <defs>
-            <linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#4ade80" stop-opacity=".7"/>
-              <stop offset="100%" stop-color="#4ade80" stop-opacity="0"/>
-            </linearGradient>
-          </defs>
-
-          <!-- duct shell -->
-          <path class="duct" d="M18 70 H432 M18 150 H432 M18 70 V150 M432 70 V150"/>
-          <path class="duct" d="M432 92 H494 M432 128 H494 M494 92 V128"/>
-
-          <!-- intake arrows / flow -->
-          <path class="flow" style="stroke:var(--air)" d="M-10 110 H60"/>
-          <path class="flow" style="stroke:var(--air); animation-delay:-.4s" d="M74 90 H150"/>
-          <path class="flow" style="stroke:var(--chw); animation-delay:-.2s" d="M74 130 H150"/>
-          <path class="flow" style="stroke:var(--chw)" d="M232 90 H300"/>
-          <path class="flow" style="stroke:var(--chw); animation-delay:-.6s" d="M232 130 H300"/>
-          <path class="flow" style="stroke:var(--ok)" d="M370 110 H520"/>
-
-          <!-- damper -->
-          <g>
-            <rect x="44" y="72" width="26" height="76" fill="rgba(167,139,250,.07)" stroke="rgba(167,139,250,.5)" stroke-width="1"/>
-            <line class="damper" x1="50" y1="84" x2="64" y2="84" stroke="#a78bfa" stroke-width="2.6" stroke-linecap="round"/>
-            <line class="damper" style="animation-delay:-.1s" x1="50" y1="110" x2="64" y2="110" stroke="#a78bfa" stroke-width="2.6" stroke-linecap="round"/>
-            <line class="damper" style="animation-delay:-.2s" x1="50" y1="136" x2="64" y2="136" stroke="#a78bfa" stroke-width="2.6" stroke-linecap="round"/>
-            <text class="lbl" x="34" y="166">DMP-01</text>
-          </g>
-
-          <!-- filter -->
-          <g>
-            <rect x="156" y="72" width="26" height="76" fill="rgba(251,191,36,.06)" stroke="rgba(251,191,36,.45)" stroke-width="1"/>
-            <path d="M160 76 l18 12 -18 12 18 12 -18 12 18 12 -18 12" fill="none" stroke="#fbbf24" stroke-width="1.4" opacity=".85"/>
-            <text class="lbl" x="150" y="166">FLT-01</text>
-          </g>
-
-          <!-- cooling coil -->
-          <g>
-            <rect x="196" y="72" width="34" height="76" fill="rgba(34,211,238,.07)" stroke="rgba(34,211,238,.45)" stroke-width="1"/>
-            <path class="coil" d="M202 80 h22 M202 96 h22 M202 112 h22 M202 128 h22 M202 144 h22"/>
-            <path class="coil" style="animation-delay:-1.2s" d="M224 80 q8 8 0 16 M202 96 q-8 8 0 16 M224 112 q8 8 0 16 M202 128 q-8 8 0 16"/>
-            <text class="lbl" x="192" y="166">CC-01 / CHW</text>
-          </g>
-
-          <!-- fan -->
-          <g>
-            <circle cx="336" cy="110" r="34" fill="rgba(74,222,128,.06)" stroke="rgba(74,222,128,.45)" stroke-width="1"/>
-            <g class="fan">
-              <path d="M336 110 L336 82 Q348 92 336 110 Z" fill="#4ade80" opacity=".9"/>
-              <path d="M336 110 L360 124 Q346 130 336 110 Z" fill="#4ade80" opacity=".7"/>
-              <path d="M336 110 L312 124 Q326 130 336 110 Z" fill="#4ade80" opacity=".55"/>
-            </g>
-            <circle cx="336" cy="110" r="4" fill="#0a0d1f" stroke="#4ade80" stroke-width="1.4"/>
-            <text class="lbl" x="314" y="166">SF-01 · VFD</text>
-          </g>
-
-          <!-- sensors -->
-          <g>
-            <circle class="ping" cx="266" cy="70" r="5"/>
-            <circle class="node" cx="266" cy="70" r="5"/>
-            <text class="lbl" x="256" y="58">TT-04</text>
-          </g>
-          <g>
-            <circle class="ping" style="animation-delay:-1.3s" cx="462" cy="92" r="5"/>
-            <circle class="node" cx="462" cy="92" r="5"/>
-            <text class="lbl" x="448" y="80">PT-11</text>
-          </g>
-
-          <!-- trend panel -->
-          <rect x="18" y="204" width="484" height="100" rx="10" fill="rgba(255,255,255,.03)" stroke="rgba(255,255,255,.09)"/>
-          <text class="lbl" x="30" y="224">SUPPLY AIR TEMP — 24 H TREND</text>
-          <path id="trendFill" class="trend-fill" d=""/>
-          <path id="trendLine" class="trend" d=""/>
-          <line x1="30" y1="292" x2="490" y2="292" stroke="rgba(255,255,255,.09)"/>
-        </svg>
-      </div>
-    </div>
-
-    <div class="ticker" aria-hidden="true">
-      <div class="tk-track">
-        <em style="--dot:var(--chw)">HMIWeb Display Builder</em><em style="--dot:var(--air)">Experion PKS</em><em style="--dot:var(--elec)">EBI Station</em><em style="--dot:var(--ok)">Point binding</em><em style="--dot:var(--hot)">Alarm configuration</em><em style="--dot:var(--chw)">BACnet</em><em style="--dot:var(--air)">Modbus</em><em style="--dot:var(--elec)">SCADA</em>
-      </div>
-      <div class="tk-track" aria-hidden="true">
-        <em style="--dot:var(--chw)">HMIWeb Display Builder</em><em style="--dot:var(--air)">Experion PKS</em><em style="--dot:var(--elec)">EBI Station</em><em style="--dot:var(--ok)">Point binding</em><em style="--dot:var(--hot)">Alarm configuration</em><em style="--dot:var(--chw)">BACnet</em><em style="--dot:var(--air)">Modbus</em><em style="--dot:var(--elec)">SCADA</em>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec" id="about">
-    <div class="sec-head">
-      <span class="idx mono">01</span>
-      <h2>Summary</h2>
-      <span class="rule"></span>
-    </div>
-    <div class="about">
-      <p data-reveal>Automation and BMS Engineer with experience in Honeywell EBI/Experion PKS, specializing in HMI graphics development, SCADA visualization, and Building Management Systems (BMS). Skilled in creating HMIWeb graphics, data point binding, alarm configuration, and translating client drawings into real-time operator interfaces for airports, hospitals, and commercial buildings. Hands-on experience with Siemens TIA Portal, WinCC, Allen-Bradley Studio 5000, PLC programming, HMI, SCADA, industrial automation, and troubleshooting.</p>
-      <div class="stat-stack">
-        <div class="stat" data-reveal style="--d:80ms"><span class="n">EBI</span><span class="t">Honeywell<br>Experion PKS</span></div>
-        <div class="stat" data-reveal style="--d:160ms"><span class="n">BMS</span><span class="t">Airports, hospitals<br>commercial buildings</span></div>
-        <div class="stat" data-reveal style="--d:240ms"><span class="n">22</span><span class="t">Platforms &amp; protocols<br>worked with</span></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec" id="experience">
-    <div class="sec-head">
-      <span class="idx mono">02</span>
-      <h2>Experience</h2>
-      <span class="rule"></span>
-    </div>
-    <div class="rail" id="rail">
-      <article class="job live" data-reveal>
-        <div class="job-top">
-          <div>
-            <h3>HMI Graphics Designer</h3>
-            <div class="org mono">Honeywell · Chennai</div>
-          </div>
-          <div class="when mono">Apr 2026 — Present</div>
-        </div>
-        <p>Designed and developed HMIWeb graphics for Honeywell EBI/Experion PKS by translating client hardware drawings into intuitive Building Management System (BMS) operator screens. Configured data point bindings, alarms, navigation, and animations to deliver accurate real-time visualization and monitoring of building systems for airports, hospitals, and commercial buildings.</p>
-      </article>
-
-      <article class="job" data-reveal style="--d:90ms">
-        <div class="job-top">
-          <div>
-            <h3>Automation Engineer</h3>
-            <div class="org mono">Schneider Electric · Bangalore</div>
-          </div>
-          <div class="when mono">Sep 2025 — Apr 2026</div>
-        </div>
-        <p>Supported PLC, HMI, and industrial automation systems by diagnosing and resolving real-time production issues to ensure maximum equipment uptime. Hands-on experience with Siemens TIA Portal, Allen-Bradley Studio 5000, OPC UA communication, PLC troubleshooting, HMI support, breakdown maintenance, preventive maintenance, and production support.</p>
-      </article>
-
-      <article class="job" data-reveal style="--d:180ms">
-        <div class="job-top">
-          <div>
-            <h3>IIOT Intern</h3>
-            <div class="org mono">Retech Solution Pvt. Ltd · Chennai</div>
-          </div>
-          <div class="when mono">Apr 2025</div>
-        </div>
-        <p>Focused on the software side of Industrial IoT — data monitoring, visualization, dashboard configuration, and automation integration — and how IIoT solutions tie into real-time monitoring for automation systems.</p>
-      </article>
-    </div>
-  </section>
-
-  <section class="sec" id="skills">
-    <div class="sec-head">
-      <span class="idx mono">03</span>
-      <h2>Skills</h2>
-      <span class="rule"></span>
-    </div>
-    <div class="legend" data-reveal>
-      <span style="--c:var(--chw)"><i></i>Building systems</span>
-      <span style="--c:var(--air)"><i></i>Control platforms</span>
-      <span style="--c:var(--elec)"><i></i>Networks &amp; protocols</span>
-      <span style="--c:var(--ok)"><i></i>Engineering practice</span>
-    </div>
-    <div class="chips" id="chips">
-      <span class="chip" style="--c:var(--chw)">Honeywell Experion PKS</span>
-      <span class="chip" style="--c:var(--chw)">Enterprise Buildings Integrator (EBI)</span>
-      <span class="chip" style="--c:var(--chw)">HMIWeb Display Builder</span>
-      <span class="chip" style="--c:var(--chw)">Data Point Binding</span>
-      <span class="chip" style="--c:var(--air)">Siemens S7-1200</span>
-      <span class="chip" style="--c:var(--air)">Allen-Bradley RSLogix 5000</span>
-      <span class="chip" style="--c:var(--air)">Schneider M580 / M340</span>
-      <span class="chip" style="--c:var(--air)">Ladder Logic</span>
-      <span class="chip" style="--c:var(--air)">Siemens WinCC</span>
-      <span class="chip" style="--c:var(--air)">Delta</span>
-      <span class="chip" style="--c:var(--air)">InTouch</span>
-      <span class="chip" style="--c:var(--elec)">OPC UA</span>
-      <span class="chip" style="--c:var(--elec)">Modbus</span>
-      <span class="chip" style="--c:var(--elec)">TCP/IP</span>
-      <span class="chip" style="--c:var(--elec)">Ethernet</span>
-      <span class="chip" style="--c:var(--ok)">AutoCAD</span>
-      <span class="chip" style="--c:var(--ok)">Excel</span>
-      <span class="chip" style="--c:var(--ok)">Documentation</span>
-      <span class="chip" style="--c:var(--ok)">Vendor Coordination</span>
-      <span class="chip" style="--c:var(--ok)">Troubleshooting</span>
-      <span class="chip" style="--c:var(--ok)">Tagging &amp; Alarms</span>
-      <span class="chip" style="--c:var(--elec)">IIOT</span>
-    </div>
-  </section>
-
-  <section class="sec" id="projects">
-    <div class="sec-head">
-      <span class="idx mono">04</span>
-      <h2>Projects</h2>
-      <span class="rule"></span>
-    </div>
-    <div class="pgrid">
-      <article class="card" data-tilt data-reveal>
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-        <div class="num mono">PRJ-01</div>
-        <h3>PLC, HMI &amp; SCADA Industrial Automation Training</h3>
-        <p>A 3-month hands-on training project covering PLC programming in Ladder Logic, HMI screen development for process control and visualization, and SCADA configuration including tag creation, alarms, and real-time monitoring.</p>
-      </article>
-      <article class="card" data-tilt data-reveal style="--d:110ms">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="1.5"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 7h2M11 11h2M11 15h2"/></svg>
-        <div class="num mono">PRJ-02</div>
-        <h3>EV Battery Monitoring System</h3>
-        <p>An academic automation project for real-time monitoring and control of EV battery parameters — sensor integration, control logic execution, and data acquisition visualized through a SCADA-style monitoring interface.</p>
-      </article>
-    </div>
-  </section>
-
-  <section class="sec" id="certificates">
-    <div class="sec-head">
-      <span class="idx mono">05</span>
-      <h2>Certificates</h2>
-      <span class="rule"></span>
-    </div>
-    <div>
-      <a class="cert" data-reveal href="https://archive.nptel.ac.in/noc/Ecertificate/?q=NPTEL23CS82S64780026720016029" target="_blank" rel="noopener">
-        <span><span class="cn">Introduction to Industry 4.0 and Industrial Internet of Things</span><span class="ci">NPTEL</span></span>
-        <span class="go"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="cert" data-reveal style="--d:70ms" href="https://archive.nptel.ac.in/noc/Ecertificate/?q=NPTEL24ME126S105210097003813775" target="_blank" rel="noopener">
-        <span><span class="cn">Social Innovation in Industry 4.0</span><span class="ci">NPTEL</span></span>
-        <span class="go"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="cert" data-reveal style="--d:140ms" href="https://ipcsglobal.in/pub/certificate/verification/IPCS_Gbl0868972cd778aa8" target="_blank" rel="noopener">
-        <span><span class="cn">IIOT and Automation</span><span class="ci">IPCS Global</span></span>
-        <span class="go"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="cert" data-reveal style="--d:210ms" href="https://www.linkedin.com/learning/certificates/d6b39cc14b80b0d156c5ca00652cebd94b9fd5277a41105baa1c1c89447fbe35?trk=share_certificate" target="_blank" rel="noopener">
-        <span><span class="cn">Learning SCADA</span><span class="ci">NPTEL</span></span>
-        <span class="go"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-      <a class="cert" data-reveal style="--d:280ms" href="https://drive.google.com/file/d/1m3ZND4PUzok3Kzqi_GF7oWvo6FVA6Vly/view" target="_blank" rel="noopener">
-        <span><span class="cn">Certification for Python</span><span class="ci">IIT Bombay</span></span>
-        <span class="go"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-      </a>
-    </div>
-  </section>
-
-  <section class="sec" id="contact">
-    <h2 data-reveal>Let's build the screen behind the building.</h2>
-    <p data-reveal style="--d:80ms">Open to opportunities and connections.</p>
-    <div class="cta-row" data-reveal style="--d:160ms">
-      <a class="btn solid" href="mailto:mohamedfazil981@gmail.com" data-mag><span>mohamedfazil981@gmail.com</span></a>
-      <a class="btn" href="https://www.linkedin.com/in/mohamed-fazil-8260a022a" target="_blank" rel="noopener" data-mag><span>LinkedIn</span></a>
-    </div>
-    <div class="foot">
-      <span>Chennai, India</span>
-      <span id="footClock">Local time —</span>
-      <span>Mohamed Fazil © 2026</span>
-    </div>
-  </section>
-
+<main>
+<section class="hero">
+<div class="hi" id="hi">
+<span class="pill hr" style="--k:0"><i></i>Linking display server… Binding 1,284 points… Alarm subsystem OK — Station ready</span>
+<p class="role hr" style="--k:1">Instrumentation Engineer, Chennai</p>
+<h1 aria-label="Mohamed Fazil"><span class="nm" aria-hidden="true">Mohamed</span><span class="nm" aria-hidden="true">Fazil</span></h1>
+<div class="hb">
+<p class="lead hr" style="--k:3">Integrated live interfaces, real-time data to enable monitoring and control of airports, hospitals, and commercial buildings through EBI Station.</p>
+<div class="btns hr" style="--k:4"><a class="btn pri" href="#projects">See the work</a><a class="btn" href="mailto:mohamedfazil981@gmail.com">Start a conversation</a></div>
+</div>
+</div>
+</section>
 </main>
 
+<div class="band b1" aria-hidden="true"><div class="mt" id="mt1"></div></div>
+<div class="band b2" aria-hidden="true"><div class="mt" id="mt2"></div></div>
+
+<main>
+<section id="about">
+<h2>Summary</h2>
+<p class="sum">Automation and BMS Engineer with experience in Honeywell EBI/Experion PKS, specializing in HMI graphics development, SCADA visualization, and Building Management Systems (BMS). Skilled in creating HMIWeb graphics, data point binding, alarm configuration, and translating client drawings into real-time operator interfaces for airports, hospitals, and commercial buildings. Hands-on experience with Siemens TIA Portal, WinCC, Allen-Bradley Studio 5000, PLC programming, HMI, SCADA, industrial automation, and troubleshooting.</p>
+<div class="stats">
+<div class="card stat rv"><b>EBI</b><small>Honeywell Experion PKS</small></div>
+<div class="card stat rv"><b>BMS</b><small>Airports, hospitals, commercial buildings</small></div>
+<div class="card stat rv"><b data-n="22">22</b><small>Platforms &amp; protocols worked with</small></div>
+</div>
+</section>
+
+<section id="experience">
+<h2>Experience</h2>
+<div class="stack">
+<article class="card" style="--n:0;--c:#14161b"><h3>HMI Graphics Designer</h3><div class="meta"><span>Honeywell · Chennai</span><span>Apr 2026 — Present</span></div><p>Designed and developed HMIWeb graphics for Honeywell EBI/Experion PKS by translating client hardware drawings into intuitive Building Management System (BMS) operator screens. Configured data point bindings, alarms, navigation, and animations to deliver accurate real-time visualization and monitoring of building systems for airports, hospitals, and commercial buildings.</p></article>
+<article class="card" style="--n:1;--c:#191c22"><h3>Automation Engineer</h3><div class="meta"><span>Schneider Electric · Bangalore</span><span>Sep 2025 — Apr 2026</span></div><p>Supported PLC, HMI, and industrial automation systems by diagnosing and resolving real-time production issues to ensure maximum equipment uptime. Hands-on experience with Siemens TIA Portal, Allen-Bradley Studio 5000, OPC UA communication, PLC troubleshooting, HMI support, breakdown maintenance, preventive maintenance, and production support.</p></article>
+<article class="card" style="--n:2;--c:#1e2229"><h3>IIOT Intern</h3><div class="meta"><span>Retech Solution Pvt. Ltd · Chennai</span><span>Apr 2025</span></div><p>Focused on the software side of Industrial IoT — data monitoring, visualization, dashboard configuration, and automation integration — and how IIoT solutions tie into real-time monitoring for automation systems.</p></article>
+</div>
+</section>
+
+<section id="skills">
+<h2>Skills</h2>
+<div class="chips rv" id="chips"></div>
+</section>
+
+<section id="projects">
+<h2>Projects</h2>
+<div class="pj">
+<article class="card rv"><small>PRJ-01</small><h3>PLC, HMI &amp; SCADA Industrial Automation Training</h3><p>A 3-month hands-on training project covering PLC programming in Ladder Logic, HMI screen development for process control and visualization, and SCADA configuration including tag creation, alarms, and real-time monitoring.</p></article>
+<article class="card rv"><small>PRJ-02</small><h3>EV Battery Monitoring System</h3><p>An academic automation project for real-time monitoring and control of EV battery parameters — sensor integration, control logic execution, and data acquisition visualized through a SCADA-style monitoring interface.</p></article>
+</div>
+</section>
+
+<section id="certificates">
+<h2>Certificates</h2>
+<div class="certs" id="certs">
+<a href="https://archive.nptel.ac.in/noc/Ecertificate/?q=NPTEL23CS82S64780026720016029" target="_blank" rel="noopener"><b>Introduction to Industry 4.0 and Industrial Internet of Things</b><span>NPTEL</span><i>↗</i></a>
+<a href="https://archive.nptel.ac.in/noc/Ecertificate/?q=NPTEL24ME126S105210097003813775" target="_blank" rel="noopener"><b>Social Innovation in Industry 4.0</b><span>NPTEL</span><i>↗</i></a>
+<a href="https://ipcsglobal.in/pub/certificate/verification/IPCS_Gbl0868972cd778aa8" target="_blank" rel="noopener"><b>IIOT and Automation</b><span>IPCS Global</span><i>↗</i></a>
+<a href="https://www.linkedin.com/learning/certificates/d6b39cc14b80b0d156c5ca00652cebd94b9fd5277a41105baa1c1c89447fbe35?trk=share_certificate" target="_blank" rel="noopener"><b>Learning SCADA</b><span>NPTEL</span><i>↗</i></a>
+<a href="https://drive.google.com/file/d/1m3ZND4PUzok3Kzqi_GF7oWvo6FVA6Vly/view" target="_blank" rel="noopener"><b>Certification for Python</b><span>IIT Bombay</span><i>↗</i></a>
+</div>
+</section>
+
+<section id="contact" class="ct">
+<h2>Let's build the screen behind the building.</h2>
+<p class="rv">Open to opportunities and connections.</p>
+<div class="rv"><a class="mail" href="mailto:mohamedfazil981@gmail.com">mohamedfazil981@gmail.com</a></div>
+<div class="rv"><a class="ln" href="https://www.linkedin.com/in/mohamed-fazil-8260a022a" target="_blank" rel="noopener">LinkedIn</a></div>
+</section>
+</main>
+
+<footer><span>Chennai, India</span><span>Local time <b id="clk2">--:--:--</b></span><span>Mohamed Fazil © 2026</span></footer>
+
 <script>
-(function(){
-  "use strict";
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  /* ---------- split headline into characters ---------- */
-  document.querySelectorAll('[data-split]').forEach(function(el){
-    var i = 0;
-    function walk(node){
-      Array.prototype.slice.call(node.childNodes).forEach(function(n){
-        if(n.nodeType === 3){
-          var frag = document.createDocumentFragment();
-          n.textContent.split(/(\s+)/).forEach(function(word){
-            if(word === '') return;
-            if(/^\s+$/.test(word)){
-              var sp = document.createElement('span');
-              sp.className = 'ch';
-              sp.style.setProperty('--i', i++);
-              sp.innerHTML = '&nbsp;';
-              frag.appendChild(sp);
-              return;
-            }
-            var wrap = document.createElement('span');
-            wrap.className = 'w';
-            word.split('').forEach(function(c){
-              var s = document.createElement('span');
-              s.className = 'ch';
-              s.style.setProperty('--i', i++);
-              s.textContent = c;
-              wrap.appendChild(s);
-            });
-            frag.appendChild(wrap);
-          });
-          node.replaceChild(frag, n);
-        } else if(n.nodeType === 1){ walk(n); }
-      });
-    }
-    walk(el);
-  });
-
-  document.querySelectorAll('h1 .grad').forEach(function(word){
-    var chars = word.querySelectorAll('.ch'),
-        stops = [[34,211,238],[167,139,250],[255,107,129]];
-    chars.forEach(function(c, k){
-      var t = chars.length > 1 ? k / (chars.length - 1) : 0,
-          seg = t < .5 ? 0 : 1,
-          f = t < .5 ? t / .5 : (t - .5) / .5,
-          a = stops[seg], b = stops[seg + 1];
-      c.style.color = 'rgb(' + a.map(function(v, j){ return Math.round(v + (b[j] - v) * f); }).join(',') + ')';
-    });
-  });
-
-  /* ---------- boot sequence ---------- */
-  var boot = document.getElementById('boot'),
-      bootCount = document.getElementById('bootCount'),
-      bootBar = document.getElementById('bootBar');
-  function finishBoot(){
-    document.body.classList.add('booted');
-    setTimeout(function(){ if(boot && boot.parentNode) boot.parentNode.removeChild(boot); }, 700);
-  }
-  if(reduce){ bootCount.textContent = '100'; finishBoot(); }
-  else{
-    document.body.classList.add('locked');
-    var p = 0;
-    var tick = setInterval(function(){
-      p += Math.random() * 9 + 3;
-      if(p >= 100){ p = 100; clearInterval(tick); setTimeout(function(){ document.body.classList.remove('locked'); finishBoot(); }, 380); }
-      bootCount.textContent = Math.floor(p);
-      bootBar.style.right = (100 - p) + '%';
-    }, 70);
-  }
-
-  /* ---------- typed role line ---------- */
-  var roleEl = document.getElementById('role'),
-      caret = roleEl.querySelector('.caret'),
-      words = ['HMI Designer', 'Automation & BMS Engineer', 'EBI / Experion PKS Graphics', 'Real-time operator interfaces'],
-      wi = 0, ci = 0, deleting = false,
-      txt = document.createTextNode('');
-  roleEl.insertBefore(txt, caret);
-  function type(){
-    var w = words[wi];
-    ci += deleting ? -1 : 1;
-    txt.nodeValue = w.slice(0, ci);
-    var delay = deleting ? 34 : 62;
-    if(!deleting && ci === w.length){ deleting = true; delay = 1900; }
-    else if(deleting && ci === 0){ deleting = false; wi = (wi + 1) % words.length; delay = 320; }
-    setTimeout(type, delay);
-  }
-  if(reduce){ txt.nodeValue = words[0]; caret.style.display = 'none'; } else { setTimeout(type, 1500); }
-
-  /* ---------- live readouts ---------- */
-  document.querySelectorAll('[data-live]').forEach(function(el){
-    var base = parseFloat(el.dataset.live),
-        drift = parseFloat(el.dataset.drift),
-        unit = el.dataset.unit || '',
-        isInt = el.dataset.int === '1';
-    function render(){
-      var v = base + (Math.random() - 0.5) * 2 * drift;
-      el.textContent = (isInt ? Math.round(v) : v.toFixed(1)) + unit;
-    }
-    render();
-    if(reduce) return;
-    setInterval(function(){
-      el.classList.add('flick');
-      setTimeout(function(){ render(); el.classList.remove('flick'); }, 110);
-    }, 2200 + Math.random() * 1600);
-  });
-
-  /* ---------- live trend graph ---------- */
-  var line = document.getElementById('trendLine'), fill = document.getElementById('trendFill');
-  if(line){
-    var pts = [], N = 46;
-    for(var i = 0; i < N; i++) pts.push(248 + Math.sin(i / 3.4) * 14 + (Math.random() - .5) * 9);
-    function draw(){
-      var d = '', step = 460 / (N - 1);
-      pts.forEach(function(y, i){ d += (i ? ' L' : 'M') + (30 + i * step).toFixed(1) + ' ' + y.toFixed(1); });
-      line.setAttribute('d', d);
-      fill.setAttribute('d', d + ' L490 292 L30 292 Z');
-    }
-    draw();
-    if(!reduce) setInterval(function(){
-      pts.shift();
-      pts.push(248 + Math.sin(Date.now() / 2600) * 14 + (Math.random() - .5) * 11);
-      draw();
-    }, 900);
-  }
-
-  /* ---------- reveal on scroll ---------- */
-  var io = new IntersectionObserver(function(entries){
-    entries.forEach(function(e){
-      if(e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); }
-    });
-  }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
-  document.querySelectorAll('.sec, [data-reveal]').forEach(function(el){ io.observe(el); });
-
-  /* ---------- scroll progress + timeline rail + active nav ---------- */
-  var prog = document.getElementById('prog'),
-      rail = document.getElementById('rail'),
-      navLinks = Array.prototype.slice.call(document.querySelectorAll('#nav a')),
-      secs = Array.prototype.slice.call(document.querySelectorAll('main section[id]'));
-  function onScroll(){
-    var h = document.documentElement.scrollHeight - window.innerHeight;
-    prog.style.width = (h > 0 ? (window.scrollY / h) * 100 : 0) + '%';
-
-    if(rail){
-      var r = rail.getBoundingClientRect(), vh = window.innerHeight;
-      var f = (vh * 0.75 - r.top) / r.height * 100;
-      rail.style.setProperty('--fill', Math.max(0, Math.min(100, f)) + '%');
-    }
-
-    var cur = '';
-    secs.forEach(function(s){
-      var b = s.getBoundingClientRect();
-      if(b.top <= 140 && b.bottom >= 140) cur = s.id;
-    });
-    navLinks.forEach(function(a){ a.classList.toggle('active', a.getAttribute('href') === '#' + cur); });
-  }
-  document.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll);
-  onScroll();
-
-  /* ---------- clock ---------- */
-  function tickClock(){
-    var d = new Date(),
-        pad = function(n){ return n < 10 ? '0' + n : n; },
-        t = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
-    document.getElementById('clock').textContent = t + ' IST';
-    var fc = document.getElementById('footClock');
-    if(fc) fc.textContent = 'Local time ' + t;
-  }
-  tickClock(); setInterval(tickClock, 1000);
-
-  /* ---------- mobile menu ---------- */
-  var burger = document.getElementById('burger');
-  burger.addEventListener('click', function(){
-    var open = document.body.classList.toggle('menu-open');
-    burger.setAttribute('aria-expanded', open ? 'true' : 'false');
-  });
-  document.querySelectorAll('#nav a').forEach(function(a){
-    a.addEventListener('click', function(){
-      document.body.classList.remove('menu-open');
-      burger.setAttribute('aria-expanded', 'false');
-    });
-  });
-
-  if(reduce) return;
-
-  /* ---------- custom cursor ---------- */
-  var cur = document.getElementById('cur'), dot = document.getElementById('curDot');
-  var tx = innerWidth / 2, ty = innerHeight / 2, cx = tx, cy = ty;
-  document.addEventListener('mousemove', function(e){
-    tx = e.clientX; ty = e.clientY;
-    if(!document.body.classList.contains('cur-ready')) document.body.classList.add('cur-ready');
-    dot.style.transform = 'translate(' + tx + 'px,' + ty + 'px)';
-  }, { passive: true });
-  (function loop(){
-    cx += (tx - cx) * 0.16; cy += (ty - cy) * 0.16;
-    cur.style.transform = 'translate(' + cx + 'px,' + cy + 'px)';
-    requestAnimationFrame(loop);
-  })();
-  document.querySelectorAll('a,button,.chip,.card,.stat').forEach(function(el){
-    el.addEventListener('mouseenter', function(){ document.body.classList.add('cur-on'); });
-    el.addEventListener('mouseleave', function(){ document.body.classList.remove('cur-on'); });
-  });
-
-  /* ---------- magnetic buttons ---------- */
-  document.querySelectorAll('[data-mag]').forEach(function(el){
-    el.addEventListener('mousemove', function(e){
-      var r = el.getBoundingClientRect();
-      el.style.transform = 'translate(' + (e.clientX - r.left - r.width / 2) * 0.22 + 'px,' + (e.clientY - r.top - r.height / 2) * 0.35 + 'px)';
-    });
-    el.addEventListener('mouseleave', function(){ el.style.transform = ''; });
-  });
-
-  /* ---------- tilt + spotlight cards ---------- */
-  document.querySelectorAll('[data-tilt]').forEach(function(el){
-    el.addEventListener('mousemove', function(e){
-      var r = el.getBoundingClientRect(),
-          px = (e.clientX - r.left) / r.width,
-          py = (e.clientY - r.top) / r.height;
-      el.style.setProperty('--mx', (px * 100) + '%');
-      el.style.setProperty('--my', (py * 100) + '%');
-      el.style.transform = 'perspective(900px) rotateX(' + ((0.5 - py) * 7).toFixed(2) + 'deg) rotateY(' + ((px - 0.5) * 9).toFixed(2) + 'deg) translateY(-4px)';
-    });
-    el.addEventListener('mouseleave', function(){ el.style.transform = ''; });
-  });
-
-  /* ---------- parallax on the mimic panel ---------- */
-  var mimic = document.querySelector('.mimic');
-  if(mimic){
-    document.addEventListener('scroll', function(){
-      var y = Math.max(-18, Math.min(18, (window.scrollY - 120) * 0.045));
-      mimic.style.transform = 'translateY(' + (-y) + 'px)';
-    }, { passive: true });
-  }
-})();
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],RM=matchMedia('(prefers-reduced-motion:reduce)').matches,root=document.documentElement;
+// text splitting
+let k=0;$$('.nm').forEach(w=>{w.innerHTML=[...w.textContent].map(c=>`<i style="--i:${k++}">${c}</i>`).join('')});
+$$('h2').forEach(h=>{h.innerHTML=h.textContent.split(' ').map((w,i)=>`<span class="w" style="--w:${i}"><span>${w}</span></span>`).join(' ')});
+const sum=$('.sum');sum.innerHTML=sum.textContent.trim().split(/\s+/).map(w=>`<span class="sw">${w}</span>`).join(' ');const sw=$$('.sw');
+const sk='HMIWeb Display Builder|Experion PKS|EBI Station|Point binding|Alarm configuration|BACnet|Modbus|SCADA'.split('|'),rep=a=>[...a,...a,...a,...a].map(s=>`<span>${s}</span>`).join('');
+$('#mt1').innerHTML=rep(sk);$('#mt2').innerHTML=rep([...sk].reverse());
+$('#chips').innerHTML='Honeywell Experion PKS|Enterprise Buildings Integrator (EBI)|HMIWeb Display Builder|Data Point Binding|Siemens S7-1200|Allen-Bradley RSLogix 5000|Schneider M580 / M340|Ladder Logic|Siemens WinCC|Delta InTouch|OPC UA|Modbus TCP/IP|Ethernet|AutoCAD|Excel|Documentation|Vendor Coordination|Troubleshooting|Tagging & Alarms|IIOT'.split('|').map((s,i)=>`<span class="chip" style="--j:${i}">${s.replace('&','&amp;')}</span>`).join('');
+function clk(){const t=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata'});$('#clk1').textContent=t;$('#clk2').textContent=t}clk();setInterval(clk,1000);
+// preloader
+const ready=()=>document.body.classList.add('ready');
+if(RM){ready()}else{
+ const pre=document.createElement('div');pre.id='pre';pre.innerHTML='<div class="p t"></div><div class="p u"></div><div class="c"><b>0</b><span>Linking display server…</span></div>';document.body.prepend(pre);
+ const nb=pre.querySelector('b'),st=pre.querySelector('span'),S=['Linking display server…','Binding 1,284 points…','Alarm subsystem OK','Station ready'];let n=0;
+ const iv=setInterval(()=>{n=Math.min(100,n+1+(Math.random()*2.5|0));nb.textContent=n;st.textContent=S[n<34?0:n<68?1:n<100?2:3];
+  if(n>=100){clearInterval(iv);setTimeout(()=>{pre.classList.add('done');ready();setTimeout(()=>pre.remove(),1400)},380)}},28);
+ setTimeout(()=>{ready();pre.classList.add('done')},5000)}
+// reveals
+const io=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting){const t=x.target;t.classList.add('in');io.unobserve(t);
+ t.querySelectorAll('[data-n]').forEach(b=>{const N=+b.dataset.n,t0=performance.now();(function f(n){const p=Math.min(1,(n-t0)/1400);b.textContent=Math.round(N*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(t0)})}}),{threshold:.15});
+$$('.rv,h2,.certs').forEach((el,i)=>{if(el.classList.contains('rv'))el.style.transitionDelay=(i%3)*90+'ms';io.observe(el)});
+// card tilt + spotlight, magnetic buttons
+$$('.card').forEach(c=>{c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width,py=(e.clientY-r.top)/r.height;c.style.setProperty('--mx',px*100+'%');c.style.setProperty('--my',py*100+'%');c.style.setProperty('--rx',(.5-py)*6+'deg');c.style.setProperty('--ry',(px-.5)*8+'deg')});c.addEventListener('pointerleave',()=>{c.style.setProperty('--rx','0deg');c.style.setProperty('--ry','0deg')})});
+$$('.btn,.mail').forEach(b=>{b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect();b.style.translate=`${(e.clientX-r.left-r.width/2)*.28}px ${(e.clientY-r.top-r.height/2)*.4}px`});b.addEventListener('pointerleave',()=>b.style.translate='')});
+// scroll: progress bar + word-by-word summary
+const bar=$('#bar');
+function sc(){bar.style.transform=`scaleX(${scrollY/(document.documentElement.scrollHeight-innerHeight||1)})`;
+ const r=sum.getBoundingClientRect(),p=Math.max(0,Math.min(1,(innerHeight*.85-r.top)/(r.height+innerHeight*.25))),n=p*sw.length;sw.forEach((w,i)=>w.classList.toggle('on',i<n))}
+addEventListener('scroll',sc,{passive:true});sc();
+// cursor, hero parallax, marquee skew, network background
+const cur=$('#cur'),hi=$('#hi'),m={x:-400,y:-400,cx:-400,cy:-400};
+addEventListener('pointermove',e=>{m.x=e.clientX;m.y=e.clientY});
+document.addEventListener('pointerover',e=>cur.classList.toggle('big',!!e.target.closest('a,.chip,.card')));
+const cv=$('#bg'),x=cv.getContext('2d');let W,H,pts=[],last=0,v=0;
+function rs(){const d=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);pts=Array.from({length:Math.min(150,Math.round(W*H/15000))},()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.4,vy:(Math.random()-.5)*.4}))}rs();addEventListener('resize',rs);
+function draw(){
+ m.cx+=(m.x-m.cx)*.2;m.cy+=(m.y-m.cy)*.2;cur.style.transform=`translate(${m.cx}px,${m.cy}px)`;
+ const dy=scrollY-last;last=scrollY;v+=(dy-v)*.12;root.style.setProperty('--sk',Math.max(-9,Math.min(9,v*-.3))+'deg');
+ if(scrollY<1000){hi.style.transform=`translateY(${scrollY*.22}px)`;hi.style.opacity=Math.max(0,1-scrollY/750)}
+ x.clearRect(0,0,W,H);
+ for(const p of pts){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>W)p.vx*=-1;if(p.y<0||p.y>H)p.vy*=-1;
+  const dx=p.x-m.x,dy2=p.y-m.y,d=Math.hypot(dx,dy2);if(d<170&&d>0){p.x+=dx/d*(170-d)*.025;p.y+=dy2/d*(170-d)*.025}}
+ for(let i=0;i<pts.length;i++){const a=pts[i];
+  for(let j=i+1;j<pts.length;j++){const b=pts[j],d=Math.hypot(a.x-b.x,a.y-b.y);if(d<135){x.strokeStyle=`rgba(236,235,231,${(1-d/135)*.2})`;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);x.stroke()}}
+  const dm=Math.hypot(a.x-m.x,a.y-m.y);if(dm<200){x.strokeStyle=`rgba(236,235,231,${(1-dm/200)*.55})`;x.beginPath();x.moveTo(a.x,a.y);x.lineTo(m.x,m.y);x.stroke()}
+  x.fillStyle='rgba(236,235,231,.55)';x.beginPath();x.arc(a.x,a.y,1.6,0,6.283);x.fill()}
+ if(!RM)requestAnimationFrame(draw)}
+draw();
 </script>
-
 </body>
 </html>
